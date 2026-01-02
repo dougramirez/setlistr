@@ -1,0 +1,167 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Setlistr - Apple Music Authentication</title>
+    <script src="https://js-cdn.music.apple.com/musickit/v3/musickit.js"></script>
+    <style>
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
+            max-width: 600px;
+            margin: 50px auto;
+            padding: 20px;
+            line-height: 1.6;
+        }
+        .container {
+            background: #f5f5f5;
+            padding: 30px;
+            border-radius: 8px;
+        }
+        h1 {
+            color: #333;
+        }
+        button {
+            background: #007aff;
+            color: white;
+            border: none;
+            padding: 12px 24px;
+            font-size: 16px;
+            border-radius: 6px;
+            cursor: pointer;
+            margin: 10px 0;
+        }
+        button:hover {
+            background: #0051d5;
+        }
+        button:disabled {
+            background: #ccc;
+            cursor: not-allowed;
+        }
+        .token-container {
+            margin-top: 20px;
+            padding: 15px;
+            background: white;
+            border-radius: 6px;
+            display: none;
+        }
+        .token-container.show {
+            display: block;
+        }
+        .token {
+            word-break: break-all;
+            font-family: monospace;
+            background: #f0f0f0;
+            padding: 10px;
+            border-radius: 4px;
+            margin: 10px 0;
+        }
+        .success {
+            color: #28a745;
+            font-weight: bold;
+        }
+        .error {
+            color: #dc3545;
+            font-weight: bold;
+        }
+        .instructions {
+            background: #fff3cd;
+            padding: 15px;
+            border-radius: 6px;
+            margin: 20px 0;
+            border-left: 4px solid #ffc107;
+        }
+        .step {
+            margin: 10px 0;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🎵 Setlistr Authentication</h1>
+
+        <div class="instructions">
+            <h3>Instructions:</h3>
+            <div class="step">1. Make sure you've generated your developer token first: <code>uv run main.py generate-dev-token</code></div>
+            <div class="step">2. Paste your developer token below</div>
+            <div class="step">3. Click "Authenticate with Apple Music"</div>
+            <div class="step">4. Log in with your Apple ID</div>
+            <div class="step">5. Copy the user token and paste it into your .env file</div>
+        </div>
+
+        <div>
+            <label for="developerToken"><strong>Developer Token:</strong></label><br>
+            <textarea id="developerToken" rows="4" style="width: 100%; margin: 10px 0; padding: 8px; font-family: monospace;" placeholder="Paste your developer token here..."></textarea>
+        </div>
+
+        <button id="authButton" onclick="authenticate()">Authenticate with Apple Music</button>
+
+        <div id="status" style="margin: 20px 0;"></div>
+
+        <div id="tokenContainer" class="token-container">
+            <h3 class="success">✓ Authentication Successful!</h3>
+            <p><strong>Your Music User Token:</strong></p>
+            <div class="token" id="userToken"></div>
+            <button onclick="copyToken()">Copy Token to Clipboard</button>
+            <p style="margin-top: 20px;">
+                Add this to your <code>.env</code> file as:<br>
+                <code>APPLE_MUSIC_USER_TOKEN=&lt;your_token&gt;</code>
+            </p>
+        </div>
+    </div>
+
+    <script>
+        let musicKit;
+
+        async function authenticate() {
+            const developerToken = document.getElementById('developerToken').value.trim();
+            const statusEl = document.getElementById('status');
+            const authButton = document.getElementById('authButton');
+
+            if (!developerToken) {
+                statusEl.innerHTML = '<span class="error">Please paste your developer token first!</span>';
+                return;
+            }
+
+            try {
+                authButton.disabled = true;
+                statusEl.innerHTML = 'Initializing MusicKit...';
+
+                await MusicKit.configure({
+                    developerToken: developerToken,
+                    app: {
+                        name: 'Setlistr',
+                        build: '1.0.0'
+                    }
+                });
+
+                musicKit = MusicKit.getInstance();
+
+                statusEl.innerHTML = 'Opening authentication popup...';
+
+                const userToken = await musicKit.authorize();
+
+                document.getElementById('userToken').textContent = userToken;
+                document.getElementById('tokenContainer').classList.add('show');
+                statusEl.innerHTML = '';
+
+            } catch (error) {
+                console.error('Authentication error:', error);
+                console.error('Error details:', error);
+                statusEl.innerHTML = `<span class="error">Error: ${error.message}<br><br>Check the browser console for more details.</span>`;
+                authButton.disabled = false;
+            }
+        }
+
+        function copyToken() {
+            const token = document.getElementById('userToken').textContent;
+            navigator.clipboard.writeText(token).then(() => {
+                alert('Token copied to clipboard!');
+            }).catch(err => {
+                console.error('Failed to copy:', err);
+                alert('Failed to copy. Please select and copy manually.');
+            });
+        }
+    </script>
+</body>
+</html>

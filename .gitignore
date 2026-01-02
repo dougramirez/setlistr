@@ -1,0 +1,21 @@
+# Python-generated files
+__pycache__/
+*.py[oc]
+build/
+dist/
+wheels/
+*.egg-info
+
+# Virtual environments
+.venv
+
+# Sensitive files
+.env
+!.env.example
+*.p8
+
+# macOS
+.DS_Store
+
+# Generated data
+setlists/
